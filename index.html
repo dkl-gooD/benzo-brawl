@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>БЕНЗО BRAWL</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#08101b">
+  
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Outfit:wght@800;900&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-color: #08101b;
+      --primary-color: #ffd35a;
+      --secondary-color: #ffae3a;
+      --accent-blue: #60d7ff;
+      --accent-red: #e04f57;
+      --accent-orange: #e7783f;
+      --font-title: 'Outfit', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-color);
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+      overscroll-behavior: none;
+      font-family: var(--font-body);
+      color: #fff;
+    }
+
+    #canvas-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    #vignette {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.9);
+      z-index: 10;
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      backdrop-filter: blur(15px);
+      -webkit-backdrop-filter: blur(15px);
+      background: rgba(8, 16, 27, 0.75);
+      transition: opacity 0.3s ease;
+    }
+
+    #title {
+      font-family: var(--font-title);
+      font-size: 64px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 40px;
+      color: var(--primary-color);
+      text-shadow: 0 0 20px rgba(255, 211, 90, 0.4), 0 4px 0 var(--secondary-color);
+      text-align: center;
+    }
+
+    .menu-buttons {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      width: 280px;
+    }
+
+    .menu-btn {
+      background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+      border: none;
+      padding: 16px 28px;
+      font-family: var(--font-body);
+      font-size: 18px;
+      font-weight: 800;
+      color: #3b2203;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255, 174, 58, 0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .menu-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(255, 174, 58, 0.45);
+      filter: brightness(1.05);
+    }
+
+    .menu-btn:active {
+      transform: translateY(1px);
+    }
+
+    .menu-btn.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      box-shadow: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .menu-btn.secondary:hover {
+      background: rgba(255, 255, 255, 0.18);
+      box-shadow: none;
+    }
+
+    /* settings UI panel styling */
+    .settings-panel {
+      background: rgba(14, 25, 41, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 30px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      width: 320px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .settings-title {
+      font-family: var(--font-title);
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--primary-color);
+      margin: 0 0 10px 0;
+      text-align: center;
+    }
+
+    .setting-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #aeb9a3;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .setting-row input[type="range"] {
+      width: 100%;
+      accent-color: var(--primary-color);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 26px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider-toggle {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #3b4c5a;
+      transition: .3s;
+      border-radius: 34px;
+    }
+
+    .slider-toggle:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 4px;
+      bottom: 4px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked + .slider-toggle {
+      background-color: var(--primary-color);
+    }
+
+    input:checked + .slider-toggle:before {
+      transform: translateX(24px);
+    }
+
+    /* HUD styling */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      font-family: var(--font-title);
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--accent-blue);
+      text-shadow: 0 0 10px rgba(96, 215, 255, 0.4);
+    }
+
+    .hud-top-center {
+      position: absolute;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-title);
+      font-size: 40px;
+      font-weight: 900;
+      color: var(--primary-color);
+      text-shadow: 0 0 15px rgba(255, 211, 90, 0.5);
+    }
+
+    .hud-top-right {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      font-family: var(--font-title);
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--accent-orange);
+      text-shadow: 0 0 10px rgba(231, 120, 63, 0.4);
+    }
+
+    .hud-bottom-left {
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      width: 220px;
+    }
+
+    .health-bar-container {
+      width: 100%;
+      height: 20px;
+      background: rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .health-bar-fill {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, #4fa35a, #2e7d46);
+      transition: width 0.1s ease;
+    }
+
+    .health-bar-text {
+      font-size: 14px;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+      margin-left: 2px;
+    }
+
+    /* Mobile Buttons */
+    .hud-bottom-right {
+      position: absolute;
+      bottom: 20px;
+      right: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 80px);
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .action-btn {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(14, 25, 41, 0.75);
+      backdrop-filter: blur(5px);
+      color: #fff;
+      font-family: var(--font-body);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, background 0.1s ease;
+    }
+
+    .action-btn:active {
+      transform: scale(0.92);
+      background: var(--primary-color);
+      color: #3b2203;
+    }
+
+    /* Desktop cursor lock reminder info */
+    #lock-reminder {
+      position: absolute;
+      top: 90px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0,0,0,0.6);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ccc;
+      pointer-events: none;
+      z-index: 10;
+      display: none;
+      text-align: center;
+    }
+  </style>
+
+  <!-- Load Three.js from Cloudflare CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+  <!-- Game Viewport container -->
+  <div id="canvas-container"></div>
+  
+  <!-- CSS Vignette Overlay -->
+  <div id="vignette"></div>
+
+  <!-- Lock pointer reminder -->
+  <div id="lock-reminder">Кликните по экрану, чтобы захватить мышь (ESC - выход)</div>
+
+  <!-- Main Menu Overlay -->
+  <div id="main-menu" class="overlay">
+    <h1 id="title">БЕНЗО BRAWL</h1>
+    <div class="menu-buttons">
+      <button class="menu-btn" onclick="startGame()">ИГРАТЬ</button>
+      <button class="menu-btn secondary" onclick="showSettings('menu')">НАСТРОЙКИ</button>
+      <button class="menu-btn secondary" onclick="exitGame()">ВЫХОД</button>
+    </div>
+  </div>
+
+  <!-- Settings Menu Overlay -->
+  <div id="settings-menu" class="overlay" style="display: none;">
+    <div class="settings-panel">
+      <h2 class="settings-title">НАСТРОЙКИ</h2>
+      
+      <div class="setting-row">
+        <label class="setting-label">
+          Чувствительность <span id="sens-val">1.0</span>
+        </label>
+        <input type="range" id="sens-slider" min="0.1" max="3.0" step="0.1" value="1.0" oninput="updateSettingsUI()">
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-label">
+          Звуки <span id="sfx-val">Вкл</span>
+        </label>
+        <input type="range" id="sfx-slider" min="0" max="1" step="1" value="1" oninput="updateSettingsUI()">
+      </div>
+
+      <div class="setting-row">
+        <label class="setting-label">
+          Музыка <span id="music-val">Вкл</span>
+        </label>
+        <input type="range" id="music-slider" min="0" max="1" step="1" value="1" oninput="updateSettingsUI()">
+      </div>
+
+      <div class="setting-row toggle-row">
+        <span class="setting-label">Вибрация</span>
+        <label class="toggle-switch">
+          <input type="checkbox" id="vib-toggle" onchange="updateSettingsUI()">
+          <span class="slider-toggle"></span>
+        </label>
+      </div>
+
+      <button class="menu-btn" style="margin-top: 10px;" onclick="closeSettings()">НАЗАД</button>
+    </div>
+  </div>
+
+  <!-- Pause Menu Overlay -->
+  <div id="pause-menu" class="overlay" style="display: none;">
+    <h1 id="title" style="font-size: 48px; margin-bottom: 30px;">ПАУЗА</h1>
+    <div class="menu-buttons">
+      <button class="menu-btn" onclick="resumeGame()">ПРОДОЛЖИТЬ</button>
+      <button class="menu-btn secondary" onclick="showSettings('pause')">НАСТРОЙКИ</button>
+      <button class="menu-btn secondary" onclick="quitToMainMenu()">ВЫХОД В МЕНЮ</button>
+    </div>
+  </div>
+
+  <!-- HUD Overlay -->
+  <div id="hud">
+    <div class="hud-top-left">0 L</div>
+    <div class="hud-top-center" id="hud-timer">60</div>
+    <div class="hud-top-right">x3</div>
+    
+    <div class="hud-bottom-left">
+      <div class="health-bar-text">ЗДОРОВЬЕ <span id="hud-health-txt">100/100</span></div>
+      <div class="health-bar-container">
+        <div class="health-bar-fill" id="hud-health-bar"></div>
+      </div>
+    </div>
+
+    <!-- Mobile Button Grid (Bottom Right) -->
+    <div class="hud-bottom-right">
+      <button class="action-btn" onpointerdown="handleMobileAction('Meme')">МЕМ</button>
+      <button class="action-btn" onpointerdown="handleMobileAction('Throw')">БРОСОК</button>
+      <button class="action-btn" onpointerdown="handleMobileAction('Interact')">ДЕЙСТВИЕ</button>
+      <button class="action-btn" onpointerdown="handleMobileAction('Attack')">АТАКА</button>
+    </div>
+  </div>
+
+  <script>
+    "use strict";
+
+    // ── Web Audio Synth Manager ───────────────────────────────
+    class SoundSynth {
+      constructor() {
+        this.ctx = null;
+        this.masterVolume = 1.0;
+        this.soundEnabled = true;
+        this.musicEnabled = true;
+        this.musicInterval = null;
+        this.loadSettings();
+      }
+
+      loadSettings() {
+        this.soundEnabled = localStorage.getItem("set_sfx") !== "0";
+        this.musicEnabled = localStorage.getItem("set_music") !== "0";
+        this.masterVolume = 0.8;
+      }
+
+      init() {
+        if (this.ctx) return;
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          this.ctx = new AC();
+          this.gainNode = this.ctx.createGain();
+          this.gainNode.gain.value = 0.22;
+          this.gainNode.connect(this.ctx.destination);
+        }
+      }
+
+      playClick() {
+        this.init();
+        if (!this.soundEnabled || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(600, t);
+        o.frequency.exponentialRampToValueAtTime(150, t + 0.08);
+        g.gain.setValueAtTime(0.3, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.08);
+        o.connect(g);
+        g.connect(this.gainNode);
+        o.start(t);
+        o.stop(t + 0.1);
+      }
+
+      playStep() {
+        this.init();
+        if (!this.soundEnabled || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = "triangle";
+        o.frequency.setValueAtTime(90, t);
+        o.frequency.linearRampToValueAtTime(30, t + 0.12);
+        g.gain.setValueAtTime(0.25, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.12);
+        o.connect(g);
+        g.connect(this.gainNode);
+        o.start(t);
+        o.stop(t + 0.14);
+      }
+
+      playAttack() {
+        this.init();
+        if (!this.soundEnabled || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = "sawtooth";
+        o.frequency.setValueAtTime(320, t);
+        o.frequency.exponentialRampToValueAtTime(60, t + 0.22);
+        g.gain.setValueAtTime(0.4, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.22);
+        o.connect(g);
+        g.connect(this.gainNode);
+        o.start(t);
+        o.stop(t + 0.25);
+      }
+
+      playJump() {
+        this.init();
+        if (!this.soundEnabled || !this.ctx) return;
+        const t = this.ctx.currentTime;
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(160, t);
+        o.frequency.exponentialRampToValueAtTime(450, t + 0.25);
+        g.gain.setValueAtTime(0.2, t);
+        g.gain.exponentialRampToValueAtTime(0.01, t + 0.25);
+        o.connect(g);
+        g.connect(this.gainNode);
+        o.start(t);
+        o.stop(t + 0.28);
+      }
+
+      startMusic() {
+        this.init();
+        this.stopMusic();
+        if (!this.musicEnabled || !this.ctx) return;
+
+        let step = 0;
+        // Melodic loop nodes
+        const melody = [110, 130, 98, 87];
+
+        this.musicInterval = setInterval(() => {
+          if (!this.musicEnabled || !this.ctx) return;
+          const t = this.ctx.currentTime;
+          
+          // Bass
+          const note = melody[Math.floor(step / 4) % melody.length];
+          const o = this.ctx.createOscillator();
+          const g = this.ctx.createGain();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(note, t);
+          g.gain.setValueAtTime(0.08, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          o.connect(g);
+          g.connect(this.gainNode);
+          o.start(t);
+          o.stop(t + 0.38);
+
+          // Arp / Chords
+          if (step % 2 === 0) {
+            const oArp = this.ctx.createOscillator();
+            const gArp = this.ctx.createGain();
+            oArp.type = "sine";
+            const chord = [note * 2, note * 3, note * 4];
+            oArp.frequency.setValueAtTime(chord[Math.floor(Math.random() * chord.length)], t);
+            gArp.gain.setValueAtTime(0.03, t);
+            gArp.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+            oArp.connect(gArp);
+            gArp.connect(this.gainNode);
+            oArp.start(t);
+            oArp.stop(t + 0.2);
+          }
+
+          step++;
+        }, 400);
+      }
+
+      stopMusic() {
+        if (this.musicInterval) {
+          clearInterval(this.musicInterval);
+          this.musicInterval = null;
+        }
+      }
+    }
+
+    const sound = new SoundSynth();
+
+    // ── Local Storage Settings Manager ─────────────────────────
+    let sensitivity = 1.0;
+    let settingsReferrer = "menu";
+
+    function loadSettings() {
+      sensitivity = parseFloat(localStorage.getItem("set_sens") || "1.0");
+      
+      document.getElementById("sens-slider").value = sensitivity;
+      document.getElementById("sfx-slider").value = localStorage.getItem("set_sfx") !== "0" ? 1 : 0;
+      document.getElementById("music-slider").value = localStorage.getItem("set_music") !== "0" ? 1 : 0;
+      document.getElementById("vib-toggle").checked = localStorage.getItem("set_vib") === "1";
+      
+      updateSettingsUI();
+    }
+
+    function saveSettings() {
+      localStorage.setItem("set_sens", document.getElementById("sens-slider").value);
+      localStorage.setItem("set_sfx", document.getElementById("sfx-slider").value);
+      localStorage.setItem("set_music", document.getElementById("music-slider").value);
+      localStorage.setItem("set_vib", document.getElementById("vib-toggle").checked ? "1" : "0");
+      
+      sound.loadSettings();
+      if (game.state === "playing" && !game.paused) {
+        sound.startMusic();
+      } else {
+        sound.stopMusic();
+      }
+    }
+
+    function updateSettingsUI() {
+      const sens = parseFloat(document.getElementById("sens-slider").value);
+      document.getElementById("sens-val").innerText = sens.toFixed(1);
+      
+      const sfx = document.getElementById("sfx-slider").value === "1";
+      document.getElementById("sfx-val").innerText = sfx ? "Вкл" : "Выкл";
+
+      const mus = document.getElementById("music-slider").value === "1";
+      document.getElementById("music-val").innerText = mus ? "Вкл" : "Выкл";
+      
+      sensitivity = sens;
+    }
+
+    function showSettings(referrer) {
+      sound.playClick();
+      settingsReferrer = referrer;
+      document.getElementById("main-menu").style.display = "none";
+      document.getElementById("pause-menu").style.display = "none";
+      document.getElementById("settings-menu").style.display = "flex";
+    }
+
+    function closeSettings() {
+      sound.playClick();
+      saveSettings();
+      document.getElementById("settings-menu").style.display = "none";
+      if (settingsReferrer === "menu") {
+        document.getElementById("main-menu").style.display = "flex";
+      } else {
+        document.getElementById("pause-menu").style.display = "flex";
+      }
+    }
+
+    // ── Procedural Canvas Texture Generator ────────────────────
+    function createNoiseTexture(type, colorBase, colorDetail) {
+      const size = 256;
+      const canvas = document.createElement("canvas");
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext("2d");
+
+      ctx.fillStyle = colorBase;
+      ctx.fillRect(0, 0, size, size);
+
+      if (type === "concrete") {
+        // Tile grid + concrete spots
+        ctx.fillStyle = colorDetail;
+        for (let i = 0; i < 400; i++) {
+          let rx = Math.random() * size;
+          let ry = Math.random() * size;
+          let rs = Math.random() * 2 + 1;
+          ctx.globalAlpha = Math.random() * 0.12;
+          ctx.fillRect(rx, ry, rs, rs);
+        }
+        ctx.globalAlpha = 1.0;
+        ctx.strokeStyle = "rgba(0,0,0,0.18)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, size, size);
+        ctx.strokeRect(0, 0, size/2, size/2);
+        ctx.strokeRect(size/2, 0, size/2, size/2);
+        ctx.strokeRect(0, size/2, size/2, size/2);
+        ctx.strokeRect(size/2, size/2, size/2, size/2);
+      } else if (type === "brick") {
+        // Brick rows
+        ctx.fillStyle = colorBase;
+        ctx.fillRect(0, 0, size, size);
+        ctx.strokeStyle = colorDetail;
+        ctx.lineWidth = 3;
+        const rows = 8;
+        const cols = 4;
+        const rh = size / rows;
+        const rw = size / cols;
+        for (let r = 0; r <= rows; r++) {
+          ctx.beginPath();
+          ctx.moveTo(0, r * rh);
+          ctx.lineTo(size, r * rh);
+          ctx.stroke();
+        }
+        for (let r = 0; r < rows; r++) {
+          let shift = (r % 2) * (rw / 2);
+          for (let c = 0; c <= cols + 1; c++) {
+            ctx.beginPath();
+            ctx.moveTo(c * rw - shift, r * rh);
+            ctx.lineTo(c * rw - shift, (r + 1) * rh);
+            ctx.stroke();
+          }
+        }
+        // Grain overlay
+        for (let i = 0; i < 600; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.06)";
+          ctx.fillRect(Math.random() * size, Math.random() * size, Math.random() * 2 + 1, Math.random() * 2 + 1);
+        }
+      } else if (type === "stone") {
+        // Rough granite stone
+        for (let i = 0; i < 1500; i++) {
+          ctx.fillStyle = Math.random() > 0.5 ? "rgba(0,0,0,0.16)" : "rgba(255,255,255,0.08)";
+          ctx.fillRect(Math.random() * size, Math.random() * size, Math.random() * 4 + 1, Math.random() * 4 + 1);
+        }
+      } else if (type === "metal") {
+        // Steel plating
+        ctx.strokeStyle = "rgba(0,0,0,0.35)";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(4, 4, size - 8, size - 8);
+        ctx.strokeRect(size / 2, 4, 1, size - 8);
+        ctx.fillStyle = "rgba(0,0,0,0.45)";
+        const rivets = [15, size - 15];
+        rivets.forEach(x => {
+          rivets.forEach(y => {
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        });
+      }
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      return tex;
+    }
+
+    // ── Game Engine Data ───────────────────────────────────────
+    const game = {
+      state: "menu",
+      paused: false,
+      timer: 60,
+      health: 100,
+      lastTime: 0
+    };
+
+    const player = {
+      pos: new THREE.Vector3(0, 2.0, 15),
+      vel: new THREE.Vector3(0, 0, 0),
+      radius: 1.2,
+      height: 2.0
+    };
+
+    let scene, camera, renderer;
+    let keys = {};
+    let yaw = 0, pitch = 0;
+
+    // Mobile touches
+    let touchStartX = 0, touchStartY = 0, touchMoved = false;
+
+    // Spark Particles Group
+    const sparkMeshes = [];
+    let dustGeo, dustParticles;
+    const dustCount = 80;
+
+    // 3D Collsion Obstacles
+    const columnsList = [];
+    let redBoxObstacle = null;
+    const spheresList = [];
+
+    // Initialize 3D Engine
+    function init3DEngine() {
+      const container = document.getElementById("canvas-container");
+      
+      // Scene
+      scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x08101b, 0.015);
+
+      // Camera
+      camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+      
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Procedural textures
+      const floorTex = createNoiseTexture("concrete", "#3a3c3f", "#181a1c");
+      floorTex.repeat.set(10, 10);
+      const wallTex = createNoiseTexture("brick", "#4e2316", "#dfd2ca");
+      wallTex.repeat.set(8, 2);
+      const stoneTex = createNoiseTexture("stone", "#5e5f5b", "#2f302e");
+      stoneTex.repeat.set(2, 6);
+      const metalTex = createNoiseTexture("metal", "#80302b", "#301210");
+      metalTex.repeat.set(4, 2);
+
+      // Floor (Mesh)
+      const floorGeo = new THREE.PlaneGeometry(80, 80);
+      const floorMat = new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.8 });
+      const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      // Walls (AABB bounding box size = 35)
+      const wallMat = new THREE.MeshStandardMaterial({ map: wallTex, roughness: 0.7 });
+      const wallGeo = new THREE.BoxGeometry(70, 20, 1);
+      
+      // North Wall
+      const wallN = new THREE.Mesh(wallGeo, wallMat);
+      wallN.position.set(0, 10, -35);
+      wallN.receiveShadow = true;
+      scene.add(wallN);
+
+      // South Wall
+      const wallS = new THREE.Mesh(wallGeo, wallMat);
+      wallS.position.set(0, 10, 35);
+      wallS.receiveShadow = true;
+      scene.add(wallS);
+
+      // East Wall
+      const wallE = new THREE.Mesh(new THREE.BoxGeometry(1, 20, 70), wallMat);
+      wallE.position.set(35, 10, 0);
+      wallE.receiveShadow = true;
+      scene.add(wallE);
+
+      // West Wall
+      const wallW = new THREE.Mesh(new THREE.BoxGeometry(1, 20, 70), wallMat);
+      wallW.position.set(-35, 10, 0);
+      wallW.receiveShadow = true;
+      scene.add(wallW);
+
+      // Columns (Stone cylinders)
+      const colGeo = new THREE.CylinderGeometry(2, 2.2, 20, 16);
+      const colMat = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.9 });
+      const colPositions = [
+        { x: -15, z: -15 },
+        { x: -15, z: 15 },
+        { x: 15, z: -15 },
+        { x: 15, z: 15 }
+      ];
+      colPositions.forEach(p => {
+        const colMesh = new THREE.Mesh(colGeo, colMat);
+        colMesh.position.set(p.x, 10, p.z);
+        colMesh.castShadow = true;
+        colMesh.receiveShadow = true;
+        scene.add(colMesh);
+        columnsList.push({ x: p.x, z: p.z, r: 2.0 });
+      });
+
+      // Red Metallic Box object (Left side)
+      const boxMat = new THREE.MeshStandardMaterial({ map: metalTex, roughness: 0.15, metalness: 0.8 });
+      const boxGeo = new THREE.BoxGeometry(5, 4, 10);
+      const redBoxMesh = new THREE.Mesh(boxGeo, boxMat);
+      redBoxMesh.position.set(-22.5, 2, 0);
+      redBoxMesh.castShadow = true;
+      redBoxMesh.receiveShadow = true;
+      scene.add(redBoxMesh);
+      redBoxObstacle = { minX: -25, maxX: -20, minZ: -5, maxZ: 5 };
+
+      // Shiny Bronze Spheres
+      const sphereGeo = new THREE.SphereGeometry(2.5, 32, 32);
+      const sphereMat = new THREE.MeshStandardMaterial({
+        color: 0xcca85a,
+        roughness: 0.05,
+        metalness: 0.95
+      });
+      const spherePositions = [
+        { x: 10, y: 2.5, z: 10 },
+        { x: -10, y: 2.5, z: 10 }
+      ];
+      spherePositions.forEach(p => {
+        const sMesh = new THREE.Mesh(sphereGeo, sphereMat);
+        sMesh.position.set(p.x, p.y, p.z);
+        sMesh.castShadow = true;
+        scene.add(sMesh);
+        spheresList.push({ x: p.x, z: p.z, r: 2.5, mesh: sMesh });
+      });
+
+      // Ambient Light
+      const ambLight = new THREE.AmbientLight(0x0e1c2d, 1.4);
+      scene.add(ambLight);
+
+      // Neon point light (Center street light)
+      const ptLight = new THREE.PointLight(0xffea9a, 2.2, 60, 1.2);
+      ptLight.position.set(0, 12, 0);
+      ptLight.castShadow = true;
+      ptLight.shadow.bias = -0.002;
+      scene.add(ptLight);
+
+      // Light bulb mesh visual helper
+      const bulbGeo = new THREE.SphereGeometry(0.6, 16, 16);
+      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff0c0 });
+      const bulbMesh = new THREE.Mesh(bulbGeo, bulbMat);
+      bulbMesh.position.set(0, 12, 0);
+      scene.add(bulbMesh);
+
+      // Vignette/Light visual helper: Neon pole
+      const poleGeo = new THREE.CylinderGeometry(0.18, 0.25, 12, 8);
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x1f2329 });
+      const poleMesh = new THREE.Mesh(poleGeo, poleMat);
+      poleMesh.position.set(0, 6, 0);
+      poleMesh.castShadow = true;
+      scene.add(poleMesh);
+
+      // Floating dust particles system
+      dustGeo = new THREE.BufferGeometry();
+      const dustPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount * 3; i += 3) {
+        dustPos[i] = (Math.random() - 0.5) * 70;
+        dustPos[i + 1] = Math.random() * 15;
+        dustPos[i + 2] = (Math.random() - 0.5) * 70;
+      }
+      dustGeo.setAttribute("position", new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({
+        color: 0xffeebb,
+        size: 0.16,
+        transparent: true,
+        opacity: 0.45
+      });
+      dustParticles = new THREE.Points(dustGeo, dustMat);
+      scene.add(dustParticles);
+
+      // Pointer lock setup
+      container.addEventListener("click", () => {
+        if (game.state === "playing" && !game.paused) {
+          container.requestPointerLock();
+        }
+      });
+
+      document.addEventListener("pointerlockchange", () => {
+        if (document.pointerLockElement !== container) {
+          if (game.state === "playing" && !game.paused) {
+            pauseGame();
+          }
+          document.getElementById("lock-reminder").style.display = "none";
+        } else {
+          document.getElementById("lock-reminder").style.display = "block";
+        }
+      });
+
+      document.addEventListener("mousemove", e => {
+        if (document.pointerLockElement !== container || game.state !== "playing" || game.paused) return;
+        const sens = sensitivity * 0.0022;
+        yaw -= e.movementX * sens;
+        pitch -= e.movementY * sens;
+        pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+      });
+
+      // Mobile swipe touch look
+      document.addEventListener("touchstart", e => {
+        if (game.state !== "playing" || game.paused) return;
+        const t = e.touches[0];
+        if (t.clientX > window.innerWidth * 0.45) {
+          touchStartX = t.clientX;
+          touchStartY = t.clientY;
+          touchMoved = true;
+        }
+      }, { passive: true });
+
+      document.addEventListener("touchmove", e => {
+        if (game.state !== "playing" || game.paused || !touchMoved) return;
+        const t = e.touches[0];
+        const dx = t.clientX - touchStartX;
+        const dy = t.clientY - touchStartY;
+        
+        const sens = sensitivity * 0.0055;
+        yaw -= dx * sens;
+        pitch -= dy * sens;
+        pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, pitch));
+        
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+      }, { passive: true });
+
+      document.addEventListener("touchend", () => {
+        touchMoved = false;
+      }, { passive: true });
+
+      // Handle window resizing
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+    }
+
+    // ── Input & Collision Handling ─────────────────────────────
+    window.addEventListener("keydown", e => {
+      keys[e.code] = true;
+      if (e.code === "Escape" || e.code === "KeyP") {
+        if (game.state === "playing") {
+          if (game.paused) resumeGame();
+          else              pauseGame();
+        }
+      }
+    });
+
+    window.addEventListener("keyup", e => {
+      keys[e.code] = false;
+    });
+
+    function checkCollision(pos) {
+      // Wall boundaries (W=35, L=35)
+      const bound = 33.8;
+      if (pos.x < -bound) pos.x = -bound;
+      if (pos.x > bound) pos.x = bound;
+      if (pos.z < -bound) pos.z = -bound;
+      if (pos.z > bound) pos.z = bound;
+
+      // Floor height limit
+      if (pos.y < 2.0) pos.y = 2.0;
+
+      // Cylinder columns collision (circle-circle)
+      columnsList.forEach(col => {
+        const dx = pos.x - col.x;
+        const dz = pos.z - col.z;
+        const limit = col.r + player.radius;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < limit) {
+          pos.x = col.x + (dx / dist) * limit;
+          pos.z = col.z + (dz / dist) * limit;
+        }
+      });
+
+      // Red object AABB collision
+      if (redBoxObstacle) {
+        const minX = redBoxObstacle.minX - player.radius;
+        const maxX = redBoxObstacle.maxX + player.radius;
+        const minZ = redBoxObstacle.minZ - player.radius;
+        const maxZ = redBoxObstacle.maxZ + player.radius;
+        if (pos.x > minX && pos.x < maxX && pos.z > minZ && pos.z < maxZ) {
+          const dl = pos.x - minX;
+          const dr = maxX - pos.x;
+          const db = pos.z - minZ;
+          const dt = maxZ - pos.z;
+          const min = Math.min(dl, dr, db, dt);
+          if (min === dl) pos.x = minX;
+          else if (min === dr) pos.x = maxX;
+          else if (min === db) pos.z = minZ;
+          else pos.z = maxZ;
+        }
+      }
+
+      // Spheres collision (circle-circle)
+      spheresList.forEach(sph => {
+        const dx = pos.x - sph.x;
+        const dz = pos.z - sph.z;
+        const limit = sph.r + player.radius;
+        const dist = Math.sqrt(dx * dx + dz * dz);
+        if (dist < limit) {
+          pos.x = sph.x + (dx / dist) * limit;
+          pos.z = sph.z + (dz / dist) * limit;
+        }
+      });
+    }
+
+    // ── Spawns & Sparks VFX ─────────────────────────────────────
+    function triggerWeaponAttack() {
+      sound.playAttack();
+      // Spawn sparks in front of camera
+      const sparkCount = 18;
+      const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      const origin = player.pos.clone().addScaledVector(camDir, 1.2);
+
+      for (let i = 0; i < sparkCount; i++) {
+        const geo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
+        const mat = new THREE.MeshBasicMaterial({
+          color: Math.random() > 0.4 ? 0xffaa00 : 0xffdd55,
+          transparent: true,
+          opacity: 1.0
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.copy(origin);
+
+        const velocity = new THREE.Vector3(
+          (Math.random() - 0.5) * 5,
+          (Math.random() - 0.3) * 5 + 1.5,
+          (Math.random() - 0.5) * 5
+        ).addScaledVector(camDir, 4.5);
+
+        sparkMeshes.push({
+          mesh,
+          velocity,
+          life: 0.45
+        });
+        scene.add(mesh);
+      }
+    }
+
+    // ── Game States & Loops ────────────────────────────────────
+    function startGame() {
+      sound.playClick();
+      loadSettings();
+      document.getElementById("main-menu").style.display = "none";
+      document.getElementById("hud").style.display = "block";
+      
+      // Reset values
+      game.state = "playing";
+      game.paused = false;
+      game.timer = 60;
+      game.health = 100;
+      
+      player.pos.set(0, 2.0, 15);
+      player.vel.set(0, 0, 0);
+      yaw = 0;
+      pitch = 0;
+
+      updateHUD();
+
+      // Start Backing audio Synth loop
+      sound.startMusic();
+
+      game.lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function resumeGame() {
+      sound.playClick();
+      game.paused = false;
+      document.getElementById("pause-menu").style.display = "none";
+      sound.startMusic();
+      game.lastTime = performance.now();
+    }
+
+    function pauseGame() {
+      if (game.paused) return;
+      game.paused = true;
+      document.getElementById("pause-menu").style.display = "flex";
+      sound.stopMusic();
+    }
+
+    function quitToMainMenu() {
+      sound.playClick();
+      document.exitPointerLock();
+      game.paused = false;
+      game.state = "menu";
+      document.getElementById("pause-menu").style.display = "none";
+      document.getElementById("hud").style.display = "none";
+      document.getElementById("main-menu").style.display = "flex";
+      sound.stopMusic();
+    }
+
+    function exitGame() {
+      sound.playClick();
+      alert("ВЫХОД ИЗ ИГРЫ");
+    }
+
+    function handleMobileAction(action) {
+      if (game.state !== "playing" || game.paused) return;
+      
+      if (action === "Attack") {
+        triggerWeaponAttack();
+      } else if (action === "Interact") {
+        sound.playJump();
+        // Shake screen camera effect
+        pitch += (Math.random() - 0.5) * 0.05;
+        yaw += (Math.random() - 0.5) * 0.05;
+      } else if (action === "Throw") {
+        sound.playAttack();
+        // Spawn sparks in visual center
+        triggerWeaponAttack();
+      } else if (action === "Meme") {
+        sound.playJump();
+        // Meme effect: health heal
+        game.health = Math.min(100, game.health + 10);
+        updateHUD();
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById("hud-health-txt").innerText = game.health + "/100";
+      document.getElementById("hud-health-bar").style.width = game.health + "%";
+      document.getElementById("hud-timer").innerText = Math.max(0, Math.ceil(game.timer));
+    }
+
+    // Main Game Frame Loop
+    function gameLoop(now) {
+      if (game.state !== "playing") return;
+
+      const rawDt = (now - game.lastTime) / 1000;
+      game.lastTime = now;
+
+      // Handle pause freezing
+      if (game.paused) {
+        requestAnimationFrame(gameLoop);
+        return;
+      }
+
+      const dt = Math.min(0.05, rawDt);
+
+      // Decrement Timer
+      game.timer -= dt;
+      updateHUD();
+      if (game.timer <= 0) {
+        // Restart/gameover back to menu
+        quitToMainMenu();
+        return;
+      }
+
+      // 1) Movement calculations
+      let speed = 9.5;
+      let moveX = 0;
+      let moveZ = 0;
+
+      if (keys["KeyW"] || keys["ArrowUp"])    moveZ -= 1;
+      if (keys["KeyS"] || keys["ArrowDown"])  moveZ += 1;
+      if (keys["KeyA"] || keys["ArrowLeft"])  moveX -= 1;
+      if (keys["KeyD"] || keys["ArrowRight"])  moveX += 1;
+
+      if (moveX !== 0 || moveZ !== 0) {
+        // Calculate directions based on yaw
+        const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+        
+        const moveDir = new THREE.Vector3()
+          .addScaledVector(forward, -moveZ)
+          .addScaledVector(right, moveX)
+          .normalize();
+
+        player.pos.addScaledVector(moveDir, speed * dt);
+        
+        // Play footstep sound periodically
+        if (Math.floor(now / 320) % 2 === 0 && Math.random() > 0.7) {
+          sound.playStep();
+        }
+      }
+
+      // Check physics collisions
+      checkCollision(player.pos);
+
+      // 2) Camera position & rotation update
+      camera.position.copy(player.pos);
+      
+      const targetQuat = new THREE.Quaternion()
+        .setFromEuler(new THREE.Euler(pitch, yaw, 0, "YXZ"));
+      camera.quaternion.copy(targetQuat);
+
+      // Attack listener on click
+      if (keys["Space"]) {
+        keys["Space"] = false;
+        triggerWeaponAttack();
+      }
+
+      // 3) Animate floating dust particles
+      const dPositions = dustGeo.attributes.position.array;
+      for (let i = 0; i < dustCount * 3; i += 3) {
+        dPositions[i + 1] -= 0.6 * dt;
+        if (dPositions[i + 1] < 0) dPositions[i + 1] = 15;
+        dPositions[i] += Math.sin((now / 1000) + i) * 0.015;
+      }
+      dustGeo.attributes.position.needsUpdate = true;
+
+      // 4) Animate weapon sparks particles
+      for (let i = sparkMeshes.length - 1; i >= 0; i--) {
+        const s = sparkMeshes[i];
+        s.life -= dt;
+        if (s.life <= 0) {
+          scene.remove(s.mesh);
+          s.mesh.geometry.dispose();
+          s.mesh.material.dispose();
+          sparkMeshes.splice(i, 1);
+        } else {
+          s.velocity.y -= 9.8 * dt; // gravity
+          s.mesh.position.addScaledVector(s.velocity, dt);
+          s.mesh.material.opacity = s.life / 0.45;
+        }
+      }
+
+      // Animate sphere positions bouncing/floating slightly for retro CS look
+      spheresList.forEach((sph, index) => {
+        const bob = Math.sin((now / 1000) * 1.5 + index) * 0.8;
+        sph.mesh.position.y = 2.5 + bob;
+      });
+
+      // Render
+      renderer.render(scene, camera);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    // Bootstrap load
+    window.addEventListener("DOMContentLoaded", () => {
+      loadSettings();
+      init3DEngine();
+    });
+
+  </script>
+</body>
+</html>
